@@ -44,6 +44,8 @@ jobs:
         working-directory: demo/demo-app/
       - name: Dump section
         run: readelf -p .note.package demo/demo-app/target/debug/demo-app
+      - name: Check the package note is readable as a note
+        run: readelf -n demo/demo-app/target/debug/demo-app | grep FDO_PACKAGING_METADATA
   prek:
     name: Validate prek
     runs-on: ubuntu-latest
