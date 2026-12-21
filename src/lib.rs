@@ -41,7 +41,8 @@ impl PackageMetadata {
         writeln!(&mut bw, "SECTIONS")?;
         writeln!(&mut bw, "{{")?;
         // TODO: we should set (READONLY) here, but it only works on GNU LD, not on LLD
-        writeln!(&mut bw, "    .note.package : ALIGN(4)")?;
+        // Without TYPE=SHT_NOTE, LLD emits the section as PROGBITS, so note readers don't see it
+        writeln!(&mut bw, "    .note.package (TYPE=SHT_NOTE) : ALIGN(4)")?;
         writeln!(&mut bw, "    {{")?;
         writeln!(&mut bw, "        KEEP(*(.note.package))")?;
         writeln!(&mut bw, "        LONG({:#04x})", OWNER.len())?;
@@ -65,6 +66,9 @@ impl PackageMetadata {
         let writer = std::fs::File::create(&target)?;
         self.write_linker_script(writer)?;
         println!("cargo:rustc-link-arg=-Wl,-dT,{}", target.display());
+        // The script inserts the note after .note.gnu.build-id. LLD fails when that section is
+        // missing, and not every cc passes --build-id by default.
+        println!("cargo:rustc-link-arg=-Wl,--build-id");
         Ok(())
     }
 
